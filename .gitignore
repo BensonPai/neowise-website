@@ -29,10 +29,10 @@ package-lock.json
 
 # 例外（方案 B）：content 的草稿／歸檔資料夾雖以底線開頭，但要保留上傳當備份。
 # 下面用 ! 把上面 **/_*.md 等規則對這些資料夾的效果取消掉。
-!life/content/_drafts/
-!life/content/_drafts/**
-!life/content/_published/
-!life/content/_published/**
+!wisecat/content/_drafts/
+!wisecat/content/_drafts/**
+!wisecat/content/_published/
+!wisecat/content/_published/**
 !blog-content/_drafts/
 !blog-content/_drafts/**
 !blog-content/_published/
@@ -41,15 +41,15 @@ package-lock.json
 # 注意（方案 B）：內容草稿 content/_drafts 與 _published 刻意「保留上傳」，
 # 當作 GitHub 上的內容來源備份（草稿內容與已公開文章相近，公開影響小）。
 # 如日後想改為不公開，再把下列加回來並做 git rm --cached：
-#   life/content/_drafts/
+#   wisecat/content/_drafts/
 #   blog-content/_drafts/
 
 # 根目錄的規劃／說明／範本類文件（純內部文件）
-life/*規劃.md
-life/使用說明.md
-life/SEO優化說明.md
-life/*寫作框架.md
-life/YouTube*.md
+wisecat/*規劃.md
+wisecat/使用說明.md
+wisecat/SEO優化說明.md
+wisecat/*寫作框架.md
+wisecat/YouTube*.md
 blog/使用說明.md
 SEO優化說明.md
 *規劃.md
