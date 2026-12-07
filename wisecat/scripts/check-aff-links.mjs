@@ -120,7 +120,7 @@ async function main() {
   const items = [];
   for (const file of files) {
     const rel = file.slice(LIFE_ROOT.length + 1).replace(/\\/g, '/');
-    const lines = readFileSync(file, 'utf8').split('\n');
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/);
     lines.forEach((line, idx) => {
       const m = line.trim().match(affRe);
       if (!m) return;

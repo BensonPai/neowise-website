@@ -124,6 +124,8 @@ async function optimizeImages() {
 
 /* ---------- front-matter 解析 ---------- */
 function parseFrontMatter(raw) {
+  // 原稿可能是 CRLF(Git core.autocrlf=true 檢出時會轉換),先統一成 LF 再解析
+  raw = raw.replace(/\r\n?/g, '\n');
   const match = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
   if (!match) return { data: {}, body: raw };
 

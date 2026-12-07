@@ -1,0 +1,6 @@
+# 原稿與腳本固定使用 LF,避免 core.autocrlf=true 的電腦檢出後變成 CRLF。
+# (產生器的 front-matter 解析也已改為容忍 CRLF,這裡是雙重保險。)
+*.md   text eol=lf
+*.mjs  text eol=lf
+# Windows 批次檔使用 CRLF
+*.bat  text eol=crlf
