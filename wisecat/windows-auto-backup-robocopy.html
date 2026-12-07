@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ECQ2F0L341"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ECQ2F0L341');</script>
+    <title>Windows 免裝軟體自動備份：用 robocopy + 工作排程器每天幫你備份資料夾 - 智慧喵</title>
+    <meta name="description" content="重要檔案只存一份，硬碟一壞就全沒了。這篇教你用 Windows 內建的 robocopy 寫一個備份批次檔，再交給工作排程器每天自動執行，完全不用裝軟體。從預演、排除資料夾、看懂結束碼，到 /MIR 和 /E 該選哪個，一步步帶你做出能放著不管的自動備份。">
+    <meta name="keywords" content="Windows 備份,robocopy,自動備份,工作排程器,批次檔,資料夾備份,外接硬碟備份,schtasks">
+    <meta property="og:title" content="Windows 免裝軟體自動備份：用 robocopy + 工作排程器每天幫你備份資料夾">
+    <meta property="og:description" content="重要檔案只存一份，硬碟一壞就全沒了。這篇教你用 Windows 內建的 robocopy 寫一個備份批次檔，再交給工作排程器每天自動執行，完全不用裝軟體。從預演、排除資料夾、看懂結束碼，到 /MIR 和 /E 該選哪個，一步步帶你做出能放著不管的自動備份。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://neowise.com.tw/wisecat/windows-auto-backup-robocopy.html">
+    <meta property="og:image" content="https://neowise.com.tw/wisecat/assets/windows-auto-backup-robocopy/cover.jpg">
+    <link rel="canonical" href="https://neowise.com.tw/wisecat/windows-auto-backup-robocopy.html">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="style.css">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Windows 免裝軟體自動備份：用 robocopy + 工作排程器每天幫你備份資料夾","description":"重要檔案只存一份，硬碟一壞就全沒了。這篇教你用 Windows 內建的 robocopy 寫一個備份批次檔，再交給工作排程器每天自動執行，完全不用裝軟體。從預演、排除資料夾、看懂結束碼，到 /MIR 和 /E 該選哪個，一步步帶你做出能放著不管的自動備份。","datePublished":"2026-12-07","dateModified":"2026-12-07","author":{"@type":"Person","name":"智慧喵"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://neowise.com.tw/wisecat/windows-auto-backup-robocopy.html"},"image":"https://neowise.com.tw/wisecat/assets/windows-auto-backup-robocopy/cover.jpg"}</script>
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <a href="index.html" class="logo"><span class="cat">🐾</span>智慧喵</a>
+        <button class="menu-toggle" aria-label="開啟選單">☰</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首頁</a></li>
+            <li><a href="invest.html">投資理財修煉</a></li>
+            <li class="has-dropdown">
+                <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">科技學院 <span class="caret">▾</span></a>
+                <ul class="dropdown-menu">
+                <li><a href="appdev.html">App 開發指南</a></li>
+                <li><a href="csharp.html">C# 教學</a></li>
+                <li><a href="python.html">Python 教學</a></li>
+                </ul>
+            </li>
+            <li><a href="tools.html">我的工具</a></li>
+            <li><a href="about.html" class="btn-nav">關於</a></li>
+        </ul>
+    </div>
+</nav>
+<article class="article">
+    <header class="article-header">
+        <div class="container article-container">
+            <span class="post-tag tech">科技</span>
+            <h1>Windows 免裝軟體自動備份：用 robocopy + 工作排程器每天幫你備份資料夾</h1>
+            <p class="article-meta">智慧喵　•　2026-12-07</p>
+        </div>
+    </header>
+    <div class="container article-container"><img class="article-cover" src="assets/windows-auto-backup-robocopy/cover.jpg" alt="Windows 電腦每天自動把資料夾備份到外接硬碟的示意" loading="lazy"></div>
+    <div class="container article-container">
+        <div class="article-body">
+<p>你的照片、工作檔、記帳資料，是不是都只存在電腦裡的一份？硬碟壞掉、誤刪、中了勒索病毒，任何一個都可能讓它們一次消失。很多人知道要備份，卻總是「改天再說」，因為手動複製太麻煩，買備份軟體又不知道選哪個。</p>
+<p>其實 Windows 裡就內建了一個很強的複製工具：<strong>robocopy</strong>。這篇帶你用它寫一個小小的備份批次檔，再交給<strong>工作排程器</strong>每天自動執行。全程不用裝任何軟體，設定一次，之後就能放著不管。</p>
+<blockquote>先講結論：<strong>一個 <code>.bat</code> 檔 + 一個每天執行的排程</strong>，就是最輕量的自動備份。重點在三件事：先用 <code>/L</code> 預演、選對 <code>/E</code> 或 <code>/MIR</code>、用結束碼判斷有沒有失敗。</blockquote>
+<h2>為什麼用 robocopy，而不是直接複製貼上</h2>
+<p>robocopy（Robust File Copy）是 Windows 從 Vista 起就內建的命令列複製工具，Windows 10、11 都有。跟在檔案總管拖曳複製比起來，它多了幾個備份最需要的能力：</p>
+<div class="table-wrap"><table><thead><tr><th>能力</th><th>檔案總管複製</th><th>robocopy</th></tr></thead><tbody><tr><td>只複製有變動的檔案</td><td>不行，每次全部重來或一直問要不要覆蓋</td><td>預設就會跳過沒變的檔案，第二次之後很快</td></tr><tr><td>排除特定資料夾、檔案</td><td>不行</td><td><code>/XD</code>、<code>/XF</code> 指定</td></tr><tr><td>失敗自動重試</td><td>不行</td><td><code>/R</code>、<code>/W</code> 設定重試次數與間隔</td></tr><tr><td>留下紀錄</td><td>不行</td><td><code>/LOG+</code> 寫入記錄檔</td></tr><tr><td>能被排程自動執行</td><td>不行</td><td>可以，寫成批次檔就行</td></tr></tbody></table></div>
+<p>簡單說，它天生就是拿來做備份的。</p>
+<h2>第一步：先決定「備份什麼、放哪裡」</h2>
+<p>動手前先想清楚兩件事：</p>
+<ol>
+<li><strong>來源</strong>：要備份哪個資料夾。例如 <code>D:\工作文件</code>、<code>C:\Users\你的帳號\Pictures</code>。</li>
+<li><strong>目的地</strong>：備份放哪。建議放<strong>另一顆硬碟</strong>，最好是外接硬碟或另一台電腦的共享資料夾。放同一顆硬碟的另一個資料夾，硬碟一壞就一起沒了。</li>
+</ol>
+<p>下面的例子都用這兩個路徑，請換成你自己的：</p>
+<ul>
+<li>來源：<code>D:\工作文件</code></li>
+<li>目的地：<code>E:\備份\工作文件</code>（E 是外接硬碟）</li>
+</ul>
+<blockquote>路徑裡有空白或中文都沒關係，記得用<strong>雙引號</strong>包起來就好。</blockquote>
+<h2>第二步：先預演，確認它會做什麼</h2>
+<p>第一次用 robocopy，<strong>一定先加 <code>/L</code> 預演</strong>。<code>/L</code> 的意思是「只列出會做什麼，不真的複製或刪除任何檔案」。</p>
+<p>按 <code>Win + R</code>，輸入 <code>cmd</code> 按 Enter，打：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bat">robocopy &quot;D:\工作文件&quot; &quot;E:\備份\工作文件&quot; /E /L</code></pre></div>
+<p>畫面會列出它「打算」複製哪些檔案，最後有一張統計表。確認來源和目的地沒打反、列出的檔案符合預期，再進行下一步。這個習慣能幫你避開最可怕的錯誤：<strong>把來源和目的地寫反</strong>。</p>
+<h2>第三步：排除不需要備份的東西</h2>
+<p>有些資料夾很大又不需要備份，例如程式專案裡的 <code>node_modules</code>、暫存檔。用這兩個參數排除：</p>
+<ul>
+<li><code>/XD 資料夾名稱</code>：排除資料夾（eXclude Directory）</li>
+<li><code>/XF 檔案名稱</code>：排除檔案，可以用萬用字元，例如 <code>*.tmp</code></li>
+</ul>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bat">robocopy &quot;D:\工作文件&quot; &quot;E:\備份\工作文件&quot; /E /XD node_modules .git /XF *.tmp /L</code></pre></div>
+<p>一樣先加 <code>/L</code> 看結果，沒問題再拿掉。</p>
+<h2>第四步：/E 還是 /MIR？這是最重要的選擇</h2>
+<figure><img src="assets/windows-auto-backup-robocopy/mir-vs-e.jpg" alt="robocopy 的 /E 與 /MIR 差異示意：來源刪檔後，/E 的備份端保留、/MIR 的備份端也跟著刪除" loading="lazy"></figure>
+<p>robocopy 有兩種常見的複製方式，差別在於<strong>來源刪掉的檔案，備份端要不要也刪掉</strong>：</p>
+<div class="table-wrap"><table><thead><tr><th></th><th><code>/E</code></th><th><code>/MIR</code>(鏡像)</th></tr></thead><tbody><tr><td>複製子資料夾</td><td>會</td><td>會</td></tr><tr><td>來源刪掉的檔案</td><td><strong>備份端保留</strong></td><td><strong>備份端也刪掉</strong></td></tr><tr><td>備份端大小</td><td>會越來越大</td><td>跟來源一樣大</td></tr><tr><td>誤刪救得回來嗎</td><td>救得回來（備份還在）</td><td><strong>救不回來</strong>（下次備份就跟著刪了）</td></tr><tr><td>適合</td><td>一般人的資料備份</td><td>想要「完全一樣的副本」，而且另有其他備份</td></tr></tbody></table></div>
+<p>我實際測過：在來源刪掉一個檔案後再跑一次，用 <code>/E</code> 的備份端那個檔案<strong>還在</strong>，用 <code>/MIR</code> 的備份端那個檔案<strong>被刪掉了</strong>。</p>
+<p>所以我的建議是：<strong>一般資料備份用 <code>/E</code></strong>。<code>/MIR</code> 很方便，但它會把「誤刪」也同步過去，等於失去備份最重要的功能。而且 <code>/MIR</code> 如果把來源和目的地寫反，會把你的原始資料刪光，這也是第二步要先預演的原因。</p>
+<h2>第五步：看懂結束碼，才知道到底成功沒</h2>
+<p>robocopy 跑完會回傳一個<strong>結束碼</strong>，它不是「0 = 成功、其他 = 失敗」，這點跟一般程式不一樣，很多人在這裡踩坑：</p>
+<div class="table-wrap"><table><thead><tr><th>結束碼</th><th>意思</th></tr></thead><tbody><tr><td>0</td><td>沒有任何檔案需要複製（兩邊已經一樣）</td></tr><tr><td>1</td><td>有檔案複製成功</td></tr><tr><td>2</td><td>備份端有來源沒有的多餘檔案</td></tr><tr><td>3</td><td>1 + 2 的組合</td></tr><tr><td>4~7</td><td>有不相符的檔案，但仍屬可接受的情況</td></tr><tr><td><strong>8 以上</strong></td><td><strong>有檔案複製失敗，或發生嚴重錯誤</strong></td></tr></tbody></table></div>
+<p>簡單記：<strong>小於 8 都算正常，8 以上才是失敗</strong>。我實際測試時，第一次備份回傳 1、第二次沒變化回傳 0、來源資料夾不存在則回傳 16。</p>
+<h2>第六步：寫成批次檔</h2>
+<p>把指令存成一個 <code>.bat</code> 檔，之後排程直接執行它。打開記事本，貼上下面內容，<strong>把三個路徑換成你的</strong>，存成 <code>backup.bat</code>（存檔時編碼選「UTF-8」）。建議存在一個固定位置，例如 <code>D:\工具\backup.bat</code>。</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bat">@echo off
+chcp 65001 &gt;nul
+
+set &quot;SRC=D:\工作文件&quot;
+set &quot;DST=E:\備份\工作文件&quot;
+set &quot;LOG=D:\工具\backup-log.txt&quot;
+
+robocopy &quot;%SRC%&quot; &quot;%DST%&quot; /E /XD node_modules .git /XF *.tmp /R:2 /W:5 /NP /LOG+:&quot;%LOG%&quot;
+
+if %ERRORLEVEL% GEQ 8 (
+  echo [%date% %time%] 備份失敗，錯誤碼 %ERRORLEVEL% &gt;&gt; &quot;%LOG%&quot;
+  exit /b 1
+)
+exit /b 0</code></pre></div>
+<p>逐行說明：</p>
+<ul>
+<li><code>chcp 65001</code>：切換成 UTF-8，路徑或記錄檔裡的中文才不會變亂碼。</li>
+<li><code>set &quot;SRC=...&quot;</code>：把路徑寫成變數，日後要改只改這裡。</li>
+<li><code>/R:2 /W:5</code>：失敗時重試 2 次、每次等 5 秒。<strong>這兩個一定要設</strong>，robocopy 預設會重試一百萬次、每次等 30 秒，遇到被鎖住的檔案會卡住好幾天。</li>
+<li><code>/NP</code>：不顯示複製百分比，記錄檔才不會塞滿進度數字。</li>
+<li><code>/LOG+:</code>：把結果<strong>附加</strong>到記錄檔（<code>/LOG:</code> 則是每次覆寫）。</li>
+<li><code>if %ERRORLEVEL% GEQ 8</code>：結束碼 8 以上就在記錄檔寫一行「備份失敗」，並讓批次檔回傳 1，工作排程器也會看到失敗。</li>
+</ul>
+<p>先雙擊 <code>backup.bat</code> 手動跑一次，打開目的地確認檔案都在，再看看 <code>backup-log.txt</code> 的內容。</p>
+<h2>第七步：交給工作排程器，每天自動跑</h2>
+<figure><img src="assets/windows-auto-backup-robocopy/task-scheduler.jpg" alt="Windows 工作排程器建立每日備份工作的步驟示意" loading="lazy"></figure>
+<p><strong>方法一：用畫面設定（推薦第一次用）</strong></p>
+<ol>
+<li>按 <code>Win + S</code> 搜尋「工作排程器」並開啟。</li>
+<li>右側點「建立基本工作」。</li>
+<li>名稱填「每日資料夾備份」，按下一步。</li>
+<li>觸發程序選「每天」，設定時間（例如晚上 9 點，選一個電腦通常開著的時段）。</li>
+<li>動作選「啟動程式」，「程式或指令碼」按瀏覽選你的 <code>backup.bat</code>。</li>
+<li>完成。</li>
+</ol>
+<p><strong>方法二：用一行指令建立</strong></p>
+<p>在 <code>cmd</code> 輸入（路徑換成你的）：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bat">schtasks /create /tn &quot;每日資料夾備份&quot; /tr &quot;\&quot;D:\工具\backup.bat\&quot;&quot; /sc daily /st 21:00</code></pre></div>
+<ul>
+<li><code>/tn</code>：工作名稱</li>
+<li><code>/tr</code>：要執行的程式；路徑有空白時要像上面這樣多包一層 <code>\&quot;</code></li>
+<li><code>/sc daily /st 21:00</code>：每天晚上 9 點</li>
+</ul>
+<p>建立後可以先手動跑一次確認：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bat">schtasks /run /tn &quot;每日資料夾備份&quot;</code></pre></div>
+<p>之後用 <code>schtasks /query /tn &quot;每日資料夾備份&quot; /v /fo list</code> 查看「上次結果」，0 代表批次檔回報成功。不想要了就用 <code>schtasks /delete /tn &quot;每日資料夾備份&quot;</code> 刪除。</p>
+<blockquote>我在 Windows 11 上用目前登入的帳號建立、執行、刪除過這個排程，不需要系統管理員權限。用這種方式建立的工作，預設是<strong>登入後</strong>才會執行；如果你希望沒登入也能跑，要在工作排程器的工作內容裡改成「不論使用者登入與否均執行」，並輸入密碼。</blockquote>
+<h2>幾個常見問題</h2>
+<ul>
+<li><strong>外接硬碟沒插怎麼辦？</strong> robocopy 找不到目的地會回傳 8 以上的錯誤，批次檔會在記錄檔寫一行「備份失敗」。所以<strong>偶爾打開記錄檔看一下</strong>很重要，這是唯一會告訴你備份沒成功的地方。</li>
+<li><strong>電腦在排程時間是關機的？</strong> 那一天就不會備份。可以在工作排程器的工作內容「設定」頁勾選「錯過排定的開始時間後，盡快執行工作」。</li>
+<li><strong>檔案被程式開著，複製失敗？</strong> 有開著的 Excel、Outlook 資料檔可能會被鎖住，選一個你通常不會在用電腦的時段排程。</li>
+<li><strong>要備份好幾個資料夾？</strong> 在批次檔裡多寫幾行 robocopy 就好，每一行一組來源和目的地。</li>
+<li><strong>這樣就夠了嗎？</strong> 這是「複製一份到另一顆硬碟」，能防硬碟壞掉和誤刪。如果擔心火災、遭竊或勒索病毒連外接硬碟一起加密，最好再加一份<strong>雲端</strong>或<strong>放在別處</strong>的備份。</li>
+</ul>
+<h2>小結</h2>
+<ul>
+<li>robocopy 是 Windows 內建的複製工具，會跳過沒變的檔案、可以排除資料夾、可以留記錄，天生適合備份。</li>
+<li><strong>第一次一定先加 <code>/L</code> 預演</strong>，確認來源與目的地沒寫反。</li>
+<li><strong>一般資料備份用 <code>/E</code></strong>；<code>/MIR</code> 會把誤刪也同步，而且寫反會刪光原始資料。</li>
+<li><strong>一定要加 <code>/R:2 /W:5</code></strong>，避免遇到鎖住的檔案時卡很久。</li>
+<li><strong>結束碼小於 8 都算正常，8 以上才是失敗</strong>。</li>
+<li>寫成 <code>backup.bat</code>，交給工作排程器每天執行，偶爾看一下記錄檔。</li>
+</ul>
+<p>設定一次花不到半小時，換來的是「硬碟壞了也不慌」的安心感。今天就把最重要的那個資料夾備份起來吧 🐾</p>
+<hr>
+<p><strong>延伸閱讀</strong></p>
+<ul>
+<li>🤖 <a href="python-automation.html" rel="noopener">【Python 教學】自動化腳本：把重複的工作交給程式</a>(想用程式做更彈性的備份與排程,可以看這篇)</li>
+<li>🗂 <a href="file-sharing-windows-mac.html" rel="noopener">Windows 跟 iMac 怎麼互傳檔案？區網共享一次搞懂</a></li>
+<li>🧰 <a href="tools.html" rel="noopener">智慧喵做的工具</a></li>
+</ul>
+<blockquote>本文指令於 Windows 11 實際測試（查證時間：2026-12）。不同 Windows 版本的工作排程器畫面可能略有差異，以實際畫面為準。操作備份前請先確認來源與目的地，避免覆寫或刪除重要資料。</blockquote>
+        </div>
+        <div class="sub-cta">
+            <div class="sub-cta-text">
+                <strong>喜歡這篇的話，來 YouTube 找我 🐾</strong>
+                <span>訂閱智慧喵，收看理財、投資與工具的影片分享</span>
+            </div>
+            <a href="https://www.youtube.com/@智慧喵?sub_confirmation=1" class="btn-yt" rel="noopener">訂閱頻道</a>
+        </div>
+        <div class="article-back"><a href="index.html">← 回文章列表</a></div>
+    </div>
+</article>
+<footer class="footer">
+    <div class="container">
+        <div class="footer-inner">
+            <div class="footer-brand"><h4>🐾 智慧喵</h4><p>理財 · 旅遊 · 生活</p></div>
+            <div class="footer-links">
+                <a href="index.html">首頁</a>
+                <a href="invest.html">投資理財修煉</a>
+                <a href="appdev.html">App 開發指南</a>
+                <a href="csharp.html">C# 教學</a>
+                <a href="python.html">Python 教學</a>
+                <a href="tools.html">我的工具</a>
+                <a href="about.html">關於</a>
+                <a href="https://www.youtube.com/@智慧喵" rel="noopener">YouTube</a>
+            </div>
+        </div>
+        <p class="footer-copy">&copy; 2026 智慧喵. All rights reserved.</p>
+    </div>
+</footer>
+<script>
+document.querySelector('.menu-toggle').addEventListener('click',function(){document.querySelector('.nav-links').classList.toggle('active');});
+document.querySelectorAll('.has-dropdown > .dropdown-toggle').forEach(function(t){
+    t.addEventListener('click',function(e){ e.preventDefault(); t.parentElement.classList.toggle('open'); });
+});
+</script>
+<script>
+document.querySelectorAll('.code-copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var pre = btn.parentElement.querySelector('code');
+    if (!pre) return;
+    var text = pre.innerText;
+    navigator.clipboard.writeText(text).then(function () {
+      var old = btn.textContent;
+      btn.textContent = '已複製';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('copied'); }, 1500);
+    }).catch(function () {
+      btn.textContent = '複製失敗';
+      setTimeout(function () { btn.textContent = '複製'; }, 1500);
+    });
+  });
+});
+</script>
+</body>
+</html>
