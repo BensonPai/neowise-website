@@ -14,6 +14,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSync, renameSync } from 'node:fs';
 import { join, dirname, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 // sharp 為選用相依：沒安裝也能照常產生 HTML，只是不縮圖。
 let sharp = null;
@@ -37,6 +38,8 @@ const MAX_IMG_WIDTH = 1600;
 // 檔案超過此大小就重新壓縮品質（加速網頁載入的主因）
 const MAX_IMG_BYTES = 300 * 1024;   // 300 KB
 const JPEG_QUALITY = 80;            // jpg 壓縮品質（80 幾乎看不出差別，檔案大幅變小）
+// 沒縮尺寸時，至少要變小這個比例才覆寫；已壓過的圖再壓只差幾個位元組，不覆寫可避免每次建置都產生 Git 變更與重複失真
+const MIN_SAVING_RATIO = 0.05;
 const IMG_EXT = /\.(png|jpe?g|webp)$/i;
 
 // 分類 -> 標籤 CSS class（對應 style.css）
@@ -252,8 +255,9 @@ async function optimizeImages() {
 
       const output = await pipeline.toBuffer();
 
-      // 只有在「確實變小」時才覆寫，避免壓縮後反而變大
-      if (output.length < input.length) {
+      // 只有在「確實變小」時才覆寫，避免壓縮後反而變大；沒縮尺寸時要省下至少 MIN_SAVING_RATIO
+      const limit = tooWide ? input.length : input.length * (1 - MIN_SAVING_RATIO);
+      if (output.length < limit) {
         writeFileSync(file, output);
         const rel = file.slice(LIFE_ROOT.length + 1).replace(/\\/g, '/');
         const before = Math.round(input.length / 1024);
@@ -514,7 +518,7 @@ function markdownToHtml(md) {
     }
     if (/^(-{3,}|\*{3,})$/.test(trimmed)) { closeList(); html.push('<hr>'); i++; continue; }
     if (/^[-*]\s+/.test(trimmed)) { if (inList !== 'ul') { closeList(); html.push('<ul>'); inList = 'ul'; } html.push(`<li>${inlineMarkdown(trimmed.replace(/^[-*]\s+/, ''))}</li>`); i++; continue; }
-    if (/^\d+\.\s+/.test(trimmed)) { if (inList !== 'ol') { closeList(); html.push('<ol>'); inList = 'ol'; } html.push(`<li>${inlineMarkdown(trimmed.replace(/^\d+\.\s+/, ''))}</li>`); i++; continue; }
+    if (/^\d+\.\s+/.test(trimmed)) { if (inList !== 'ol') { closeList(); const n = parseInt(trimmed, 10); html.push(n > 1 ? `<ol start="${n}">` : '<ol>'); inList = 'ol'; } html.push(`<li>${inlineMarkdown(trimmed.replace(/^\d+\.\s+/, ''))}</li>`); i++; continue; }
     const imgOnly = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
     if (imgOnly) { closeList(); html.push(`<figure><img src="${imgOnly[2].trim()}" alt="${imgOnly[1].trim()}" loading="lazy"></figure>`); i++; continue; }
     closeList();
@@ -982,13 +986,34 @@ ${footer()}
 }
 
 /* ---------- sitemap ---------- */
+// 手寫靜態頁(tools.html、about.html)的 lastmod:有未提交變更 → 今天;否則用 Git 最後一次 commit 的日期;
+// 沒有 Git 或檔案未被追蹤時,退回檔案的修改日期。避免每次建置都把沒改的頁面標成今天。
+function staticPageLastmod(page, today) {
+  const file = join(LIFE_ROOT, page);
+  try {
+    const opts = { cwd: LIFE_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
+    if (execFileSync('git', ['status', '--porcelain', '--', page], opts).trim()) return today;
+    const date = execFileSync('git', ['log', '-1', '--format=%cs', '--', page], opts).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  } catch { /* 沒有 Git:改用檔案日期 */ }
+  return existsSync(file) ? statSync(file).mtime.toISOString().slice(0, 10) : today;
+}
+
+// 由文章產生的頁面(首頁、系列目錄)只在文章增減時改變:用其中最新一篇文章的日期
+function latestDate(arts, fallback) {
+  return arts.map(a => a.date).filter(Boolean).sort().pop() || fallback;
+}
+
 function renderSitemap(arts) {
   const today = new Date().toISOString().slice(0, 10);
-  const urls = [`  <url><loc>${SITE_URL}/</loc><lastmod>${today}</lastmod></url>`,
-    `  <url><loc>${SITE_URL}/tools.html</loc><lastmod>${today}</lastmod></url>`,
-    `  <url><loc>${SITE_URL}/about.html</loc><lastmod>${today}</lastmod></url>`];
+  const urls = [`  <url><loc>${SITE_URL}/</loc><lastmod>${latestDate(arts, today)}</lastmod></url>`,
+    `  <url><loc>${SITE_URL}/tools.html</loc><lastmod>${staticPageLastmod('tools.html', today)}</lastmod></url>`,
+    `  <url><loc>${SITE_URL}/about.html</loc><lastmod>${staticPageLastmod('about.html', today)}</lastmod></url>`];
   // 系列目錄頁（appdev.html / csharp.html / invest.html …）由 SERIES 動態列出
-  for (const key of Object.keys(SERIES)) urls.push(`  <url><loc>${SITE_URL}/${key}.html</loc><lastmod>${today}</lastmod></url>`);
+  for (const key of Object.keys(SERIES)) {
+    const seriesDate = latestDate(arts.filter(a => a.series === key), staticPageLastmod(`${key}.html`, today));
+    urls.push(`  <url><loc>${SITE_URL}/${key}.html</loc><lastmod>${seriesDate}</lastmod></url>`);
+  }
   for (const a of arts) urls.push(`  <url><loc>${SITE_URL}/${a.slug}.html</loc><lastmod>${a.date || today}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

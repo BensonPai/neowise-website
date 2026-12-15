@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ECQ2F0L341"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ECQ2F0L341');</script>
+    <title>Git 版本控制新手入門：為什麼不要只用「最終版_v2」存檔？ - 智慧喵</title>
+    <meta name="description" content="寫程式或整理重要文件時，你是不是也有過「報告_最終版_v2_真的最後版」的資料夾？這篇用白話帶你認識 Git 版本控制：搞懂工作目錄、暫存區、版本庫三個區域，學會 init、status、add、commit、log、diff 六個核心指令，以及 .gitignore 怎麼用。">
+    <meta name="keywords" content="Git,版本控制,Git 入門,Git 教學,commit,gitignore,程式開發,新手教學">
+    <meta property="og:title" content="Git 版本控制新手入門：為什麼不要只用「最終版_v2」存檔？">
+    <meta property="og:description" content="寫程式或整理重要文件時，你是不是也有過「報告_最終版_v2_真的最後版」的資料夾？這篇用白話帶你認識 Git 版本控制：搞懂工作目錄、暫存區、版本庫三個區域，學會 init、status、add、commit、log、diff 六個核心指令，以及 .gitignore 怎麼用。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://neowise.com.tw/wisecat/git-version-control-basics.html">
+    <meta property="og:image" content="https://neowise.com.tw/wisecat/assets/git-version-control-basics/cover.jpg">
+    <link rel="canonical" href="https://neowise.com.tw/wisecat/git-version-control-basics.html">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="style.css">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Git 版本控制新手入門：為什麼不要只用「最終版_v2」存檔？","description":"寫程式或整理重要文件時，你是不是也有過「報告_最終版_v2_真的最後版」的資料夾？這篇用白話帶你認識 Git 版本控制：搞懂工作目錄、暫存區、版本庫三個區域，學會 init、status、add、commit、log、diff 六個核心指令，以及 .gitignore 怎麼用。","datePublished":"2026-12-15","dateModified":"2026-12-15","author":{"@type":"Person","name":"智慧喵"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://neowise.com.tw/wisecat/git-version-control-basics.html"},"image":"https://neowise.com.tw/wisecat/assets/git-version-control-basics/cover.jpg"}</script>
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <a href="index.html" class="logo"><span class="cat">🐾</span>智慧喵</a>
+        <button class="menu-toggle" aria-label="開啟選單">☰</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首頁</a></li>
+            <li><a href="invest.html">投資理財修煉</a></li>
+            <li class="has-dropdown">
+                <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">科技學院 <span class="caret">▾</span></a>
+                <ul class="dropdown-menu">
+                <li><a href="appdev.html">App 開發指南</a></li>
+                <li><a href="csharp.html">C# 教學</a></li>
+                <li><a href="python.html">Python 教學</a></li>
+                </ul>
+            </li>
+            <li><a href="tools.html">我的工具</a></li>
+            <li><a href="about.html" class="btn-nav">關於</a></li>
+        </ul>
+    </div>
+</nav>
+<article class="article">
+    <header class="article-header">
+        <div class="container article-container">
+            <span class="post-tag tech">科技</span>
+            <h1>Git 版本控制新手入門：為什麼不要只用「最終版_v2」存檔？</h1>
+            <p class="article-meta">智慧喵　•　2026-12-15</p>
+        </div>
+    </header>
+    <div class="container article-container"><img class="article-cover" src="assets/git-version-control-basics/cover.jpg" alt="書桌上電腦螢幕顯示時間軸與程式碼分支，象徵用 Git 清楚管理每個修改版本" loading="lazy"></div>
+    <div class="container article-container">
+        <div class="article-body">
+<p>打開你的專案資料夾，裡面是不是也出現過這幾個檔名：<code>程式_v1</code>、<code>程式_v2</code>、<code>程式_最終版</code>、<code>程式_最終版_改</code>、<code>程式_真的最後版</code>？</p>
+<p>一開始只是想「改壞了還能退回來」，結果每次改東西就複製一份整個資料夾。過了兩個禮拜，自己也忘記哪一版才是最新、哪一版改了什麼，硬碟還多了一堆重複的檔案。</p>
+<p>這就是 <strong>Git（版本控制系統）</strong> 要解決的問題。這篇不講複雜的團隊協作與遠端分支，只帶你把最核心的觀念和單人日常會用到的 <strong>6 個基本指令</strong>一次搞懂，讓你的專案從「手動複製資料夾」升級成「有清楚時間軸的版本紀錄」。</p>
+<blockquote>先講結論：<strong>Git 就像幫專案拍快照的時光機</strong>。你只要在同一個資料夾工作，每次完成一個小進度，就用 <code>git add</code> 挑出要存的修改，再用 <code>git commit</code> 拍一張帶說明的快照，隨時都能查紀錄、比對差異、甚至回到過去。</blockquote>
+<h2>一、為什麼手動存「最終版_v2」很快就會失控</h2>
+<p>用「複製檔案」做版本管理，剛開始很直覺，但很快會遇到四個痛點：</p>
+<figure><img src="assets/git-version-control-basics/commit-timeline.jpg" alt="傳統資料夾手動複製多個最終版與使用 Git 時間軸紀錄版本的對照示意" loading="lazy"></figure>
+<div class="table-wrap"><table><thead><tr><th>比較項目</th><th>手動複製資料夾（v1、v2、最終版）</th><th>使用 Git 版本控制</th></tr></thead><tbody><tr><td>資料夾數量</td><td>越積越多，佔空間又容易開錯份</td><td><strong>永遠只有一份資料夾</strong>，歷史紀錄藏在背景</td></tr><tr><td>改了什麼</td><td>兩邊打開一行一行肉眼比對</td><td>一行指令列出「哪個檔案第幾行」改了什麼</td></tr><tr><td>為什麼改</td><td>過一個月就忘記當時改的理由</td><td>每次存檔都會寫一句說明（commit message）</td></tr><tr><td>改壞想退回</td><td>靠印象找舊資料夾，常找錯</td><td>直接對照時間軸，精準回到某個版本</td></tr></tbody></table></div>
+<p>還有一個常被搞混的觀念：<strong>「備份」跟「版本控制」是兩件事</strong>。</p>
+<ul>
+<li><strong>備份</strong>（例如把資料夾複製到外接硬碟）：防的是硬碟壞掉或整個資料夾誤刪，通常一天或一週存一次。</li>
+<li><strong>版本控制</strong>（例如 Git）：防的是「寫程式改壞了」「想看三天前那段怎麼寫」，可以在一天內存好幾十個進度節點，而且每個節點都有脈絡。</li>
+</ul>
+<p>兩者一起用才最安心：日常修改交給 Git 記錄版本，整包專案交給外接硬碟或雲端做備份。</p>
+<h2>二、先看懂 Git 的三個區域，指令才不會背錯</h2>
+<p>很多人學 Git 會卡住，不是指令太難，而是不知道指令把檔案「送到哪裡去」。Git 在你的專案裡分成三個區域：</p>
+<figure><img src="assets/git-version-control-basics/git-three-areas.jpg" alt="Git 三個區域的工作流程：工作目錄經過 git add 到暫存區，再經過 git commit 存進版本庫" loading="lazy"></figure>
+<ol>
+<li><strong>工作目錄（Working Directory）</strong>：就是你平常打開編輯器寫程式、改檔案的那個資料夾。</li>
+<li><strong>暫存區（Staging Area）</strong>：一個「準備打包區」。假設你一次改了 5 個檔案，但其中 3 個屬於功能 A、2 個屬於修正錯字，你可以先把那 3 個放進暫存區，準備一起存成一個版本。</li>
+<li><strong>版本庫（Repository）</strong>：真正把快照永久存下來的地方（專案裡那個隱藏的 <code>.git</code> 資料夾）。存進這裡之後，就成為歷史紀錄上的一個節點（commit）。</li>
+</ol>
+<p>記住這個流向：<strong>工作目錄 →（<code>git add</code>）→ 暫存區 →（<code>git commit</code>）→ 版本庫</strong>。</p>
+<blockquote>為什麼要多一個「暫存區」？就像搬家裝箱：你不會把客廳裡所有東西一股腦倒進同一個箱子，而是把「廚房用品」先挑進紙箱（<code>git add</code>），確認沒漏之後再封箱貼標籤（<code>git commit</code>）。日後要找東西，看標籤就知道這箱裝什麼。</blockquote>
+<h2>三、第一次用 Git：只要設定這兩行</h2>
+<p>開始之前，先確認電腦已經裝好 Git（Windows 可到 Git 官網下載 Git for Windows；macOS 可在終端機輸入 <code>git --version</code> 依提示安裝）。</p>
+<p>裝好後，每台電腦<strong>只需設定一次</strong>你的名字與 Email，因為之後每次拍快照，Git 都會記錄「這張快照是誰存的」：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git config --global user.name &quot;你的名字&quot;
+git config --global user.email &quot;you@example.com&quot;</code></pre></div>
+<p>這兩個設定只會存在你本機的 Git 設定檔裡，就算你暫時不打算上傳到 GitHub，也建議先設好，否則第一次執行 <code>git commit</code> 時 Git 會停下來提醒你補填。</p>
+<h2>四、單人日常只要會這 6 個核心指令</h2>
+<p>假設你有一個專案資料夾叫做 <code>my-project</code>，我們從頭走一次日常流程。</p>
+<h3>1. <code>git init</code>：讓這個資料夾開始受到版本控制</h3>
+<p>打開終端機（Windows 可用 PowerShell 或 Git Bash，macOS 用終端機），進到專案資料夾後執行：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">cd my-project
+git init</code></pre></div>
+<p>這行指令會在 <code>my-project</code> 底下建一個隱藏資料夾 <code>.git</code>。一個專案<strong>只需要執行一次 <code>git init</code></strong>。從這一刻起，Git 就開始幫你盯著這個資料夾的變化了。</p>
+<blockquote>注意：不要手動去改或刪 <code>.git</code> 資料夾裡面的檔案，所有的版本歷史都住在裡面。</blockquote>
+<h3>2. <code>git status</code>：隨時查看現在的狀態</h3>
+<p>不知道接下來該幹嘛、或剛改完檔案想確認 Git 有沒有看到，就打：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git status</code></pre></div>
+<p>這是新手最值得養成的習慣——<strong>有疑問就打 <code>git status</code></strong>。它會用清楚的文字告訴你：</p>
+<ul>
+<li>哪些檔案是「新建立的，還沒被追蹤」（Untracked）</li>
+<li>哪些檔案「改過了，但還沒放進暫存區」（Modified）</li>
+<li>哪些檔案「已經在暫存區，等著被 commit」（Changes to be committed）</li>
+</ul>
+<p>這個指令完全唯讀，不會改動任何檔案，可以放心一直打。</p>
+<h3>3. <code>git add</code>：把想存的修改放進暫存區</h3>
+<p>假設你寫好了 <code>main.py</code>，想把它放進暫存區準備存檔：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git add main.py</code></pre></div>
+<p>如果這次改了好幾個檔案，想把整個資料夾的修改全部放進暫存區，可以用點號 <code>.</code> 代表「目前資料夾所有變動」：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git add .</code></pre></div>
+<p>放進去之後，再打一次 <code>git status</code>，就會看到檔案變成綠色（或列在準備提交的清單裡）。</p>
+<h3>4. <code>git commit</code>：正式拍下一張版本快照</h3>
+<p>確認暫存區的東西沒問題，就用 <code>git commit</code> 封箱存檔，並用 <code>-m</code> 寫上一句簡短清楚的說明：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git commit -m &quot;新增使用者登入檢查&quot;</code></pre></div>
+<p>一個好的說明不用長，重點是<strong>一個月後的你看了能懂</strong>。比較下面兩種寫法：</p>
+<ul>
+<li>不好的寫法：<code>&quot;更新&quot;</code>、<code>&quot;改東西&quot;</code>、<code>&quot;fix&quot;</code>（過一週就完全不知道這版幹嘛的）</li>
+<li>好的寫法：<code>&quot;新增計算複利函式&quot;</code>、<code>&quot;修正匯入 CSV 時中文亂碼問題&quot;</code></li>
+</ul>
+<p>小原則：<strong>每完成一個小功能或修好一個明確問題，就 commit 一次</strong>。不要等到寫了三天、改了三十個檔案才一次存，那樣之後想回頭查哪一段改壞會很辛苦。</p>
+<h3>5. <code>git log</code>：查看歷史時間軸</h3>
+<p>存了幾個版本之後，想回頭看這幾天做了哪些事：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git log</code></pre></div>
+<p>畫面會從最新到最舊，列出每次 commit 的編號（一長串英數代碼）、作者、時間與說明。如果覺得每一筆佔太多行，可以加 <code>--oneline</code> 看精簡版：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git log --oneline</code></pre></div>
+<p>每一筆紀錄會濃縮成一行，像一本乾淨的專案日記，一眼就能掃完。</p>
+<h3>6. <code>git diff</code>：看看到底改了哪幾行</h3>
+<p>在 <code>git add</code> 之前，你改完程式卻忘記自己剛才動了哪裡，打：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git diff</code></pre></div>
+<p>Git 會把「工作目錄」和「暫存區」的差異一行一行列出來（還沒 <code>git add</code> 的話，就等於和上次 commit 比）：綠色的 <code>+</code> 是你新加的內容，紅色的 <code>-</code> 是你刪掉或改掉的內容。存檔前看一眼 <code>git diff</code>，常常能順手抓出忘記刪掉的測試程式碼或打錯的字。</p>
+<p>如果已經 <code>git add</code> 了，<code>git diff</code> 會變成空白，這時改打 <code>git diff --staged</code>，就能看到暫存區裡準備存檔的內容。</p>
+<h2>五、一定要學的 <code>.gitignore</code>：別把垃圾也存進版本庫</h2>
+<p>並不是專案資料夾裡的每個檔案都適合讓 Git 追蹤。例如：</p>
+<ul>
+<li>安裝套件產生的龐大資料夾（像 Node.js 的 <code>node_modules/</code>、Python 的虛擬環境 <code>venv/</code>）</li>
+<li>系統自動產生的暫存檔或縮圖檔（像 macOS 的 <code>.DS_Store</code>、Windows 的 <code>Thumbs.db</code>）</li>
+<li><strong>放密碼、API 金鑰的設定檔</strong>（像 <code>.env</code>）——這點最重要，一旦存進版本庫又推上網路，金鑰就會外流。</li>
+</ul>
+<p>做法是在專案根目錄新增一個純文字檔，檔名就叫 <code>.gitignore</code>（注意開頭有個點），把不想被 Git 追蹤的檔案或資料夾寫進去：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-text"># 套件與虛擬環境
+node_modules/
+venv/
+
+# 系統暫存檔
+.DS_Store
+Thumbs.db
+*.tmp
+
+# 機密設定檔（絕對不要存進版本庫）
+.env</code></pre></div>
+<p>寫好之後，<code>.gitignore</code> 本身可以放進 Git 追蹤；裡面列出的項目，Git 就會自動忽略，打 <code>git status</code> 時也不會一直跳出來干擾視線。</p>
+<h2>六、新手最常踩的四個坑</h2>
+<h3>坑 1：在錯誤的資料夾下 <code>git init</code></h3>
+<p>如果你不小心在「桌面」或「使用者根目錄」下了 <code>git init</code>，那個資料夾連同底下所有檔案都會被當成一個專案。動手前先確認終端機目前所在的路徑是你的專案資料夾（看提示字元，或打 <code>pwd</code> 確認）。</p>
+<h3>坑 2：很久才 commit 一次，一次包進十幾件事</h3>
+<p>當一個 commit 同時包含「加新功能」「改版面」「修 Bug」，之後發現新功能有問題想退回時，連修好的 Bug 也會一起被退掉。<strong>小步快存</strong>比一次存一大包好用很多。</p>
+<h3>坑 3：不小心把 <code>.env</code> 或大檔存進版本庫</h3>
+<p><code>.env</code> 裡放的是密碼、API 金鑰，<strong>絕對不能存進 Git</strong>；幾百 MB 的暫存檔或套件資料夾也不該存。預防方法是<strong>先建 <code>.gitignore</code>，再做第一次 <code>git add .</code></strong>。</p>
+<p>如果已經不小心 commit 了，光是把 <code>.env</code> 加進 <code>.gitignore</code> 沒有用，Git 還是會繼續追蹤它。要先執行下面這行，讓 Git 停止追蹤（電腦裡的檔案不會被刪掉），再 commit 一次：</p>
+<div class="code-wrap"><button class="code-copy" type="button" aria-label="複製程式碼">複製</button><pre class="code-block"><code class="language-bash">git rm --cached .env
+git commit -m &quot;停止追蹤 .env&quot;</code></pre></div>
+<p>要注意，舊的 commit 裡仍然留著那份 <code>.env</code>。如果已經推上 GitHub 這類遠端儲存庫，請把裡面的密碼和金鑰全部換掉，當作已經外流處理。</p>
+<h3>坑 4：以為用了 Git 就不用做硬碟備份</h3>
+<p><code>.git</code> 歷史紀錄就存在你這台電腦的專案資料夾裡。如果這顆硬碟壞掉，整個專案連同 <code>.git</code> 都會一起消失。重要專案還是要定期備份到外接硬碟，或推送到私人的遠端儲存庫（例如 GitHub 私人倉庫）。</p>
+<h2>小結</h2>
+<ul>
+<li>別再複製 <code>最終版_v2</code> 了，用 <strong>Git</strong> 在同一個資料夾管理所有歷史版本。</li>
+<li>記住三個區域的流向：<strong>工作目錄 →（<code>git add</code>）→ 暫存區 →（<code>git commit</code>）→ 版本庫</strong>。</li>
+<li>日常單人開發先熟練 6 個指令：<code>git init</code>、<code>git status</code>、<code>git add</code>、<code>git commit -m</code>、<code>git log --oneline</code>、<code>git diff</code>。</li>
+<li>開新專案時順手建好 <code>.gitignore</code>，把套件資料夾、系統暫存檔與 <code>.env</code> 排除在外。</li>
+<li>Git 管理「版本歷史」，外接硬碟或遠端儲存庫保護「硬體安全」，兩者搭配才完整。</li>
+</ul>
+<p>下次開一個新練習專案時，先別急著寫程式，試著打一次 <code>git init</code>、寫完第一段功能就 <code>git add .</code> 跟 <code>git commit</code>。跑過兩三次之後，你會再也不想回到滿地「最終版」資料夾的日子 🐾</p>
+<hr>
+<p><strong>延伸閱讀</strong></p>
+<ul>
+<li>💾 <a href="windows-auto-backup-robocopy.html" rel="noopener">Windows 免裝軟體自動備份：用 robocopy + 工作排程器每天幫你備份資料夾</a>（版本控制加上定期備份，檔案才真正安全）</li>
+<li>🐍 <a href="python-complete-guide-overview.html" rel="noopener">Python 程式設計完整教學：總覽與學習地圖</a></li>
+<li>💻 <a href="csharp-complete-guide-overview.html" rel="noopener">C# 程式設計完整教學：總覽與學習地圖</a></li>
+<li>🧰 <a href="tools.html" rel="noopener">智慧喵做的工具</a></li>
+</ul>
+<blockquote>本文指令已在 Windows 的 Git 2.54 實際執行確認（查證時間：2026-12）。不同作業系統或 Git 版本的提示訊息可能略有差異，操作前請先確認所在資料夾路徑。</blockquote>
+        </div>
+        <div class="sub-cta">
+            <div class="sub-cta-text">
+                <strong>喜歡這篇的話，來 YouTube 找我 🐾</strong>
+                <span>訂閱智慧喵，收看理財、投資與工具的影片分享</span>
+            </div>
+            <a href="https://www.youtube.com/@智慧喵?sub_confirmation=1" class="btn-yt" rel="noopener">訂閱頻道</a>
+        </div>
+        <div class="article-back"><a href="index.html">← 回文章列表</a></div>
+    </div>
+</article>
+<footer class="footer">
+    <div class="container">
+        <div class="footer-inner">
+            <div class="footer-brand"><h4>🐾 智慧喵</h4><p>理財 · 旅遊 · 生活</p></div>
+            <div class="footer-links">
+                <a href="index.html">首頁</a>
+                <a href="invest.html">投資理財修煉</a>
+                <a href="appdev.html">App 開發指南</a>
+                <a href="csharp.html">C# 教學</a>
+                <a href="python.html">Python 教學</a>
+                <a href="tools.html">我的工具</a>
+                <a href="about.html">關於</a>
+                <a href="https://www.youtube.com/@智慧喵" rel="noopener">YouTube</a>
+            </div>
+        </div>
+        <p class="footer-copy">&copy; 2026 智慧喵. All rights reserved.</p>
+    </div>
+</footer>
+<script>
+document.querySelector('.menu-toggle').addEventListener('click',function(){document.querySelector('.nav-links').classList.toggle('active');});
+document.querySelectorAll('.has-dropdown > .dropdown-toggle').forEach(function(t){
+    t.addEventListener('click',function(e){ e.preventDefault(); t.parentElement.classList.toggle('open'); });
+});
+</script>
+<script>
+document.querySelectorAll('.code-copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var pre = btn.parentElement.querySelector('code');
+    if (!pre) return;
+    var text = pre.innerText;
+    navigator.clipboard.writeText(text).then(function () {
+      var old = btn.textContent;
+      btn.textContent = '已複製';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('copied'); }, 1500);
+    }).catch(function () {
+      btn.textContent = '複製失敗';
+      setTimeout(function () { btn.textContent = '複製'; }, 1500);
+    });
+  });
+});
+</script>
+</body>
+</html>

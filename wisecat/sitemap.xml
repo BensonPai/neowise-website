@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://neowise.com.tw/wisecat/</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://neowise.com.tw/wisecat/tools.html</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://neowise.com.tw/wisecat/about.html</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://neowise.com.tw/wisecat/appdev.html</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://neowise.com.tw/wisecat/csharp.html</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://neowise.com.tw/wisecat/python.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://neowise.com.tw/wisecat/tools.html</loc><lastmod>2026-12-06</lastmod></url>
+  <url><loc>https://neowise.com.tw/wisecat/about.html</loc><lastmod>2026-12-06</lastmod></url>
+  <url><loc>https://neowise.com.tw/wisecat/appdev.html</loc><lastmod>2026-09-27</lastmod></url>
+  <url><loc>https://neowise.com.tw/wisecat/csharp.html</loc><lastmod>2026-10-12</lastmod></url>
+  <url><loc>https://neowise.com.tw/wisecat/python.html</loc><lastmod>2026-10-13</lastmod></url>
   <url><loc>https://neowise.com.tw/wisecat/invest.html</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://neowise.com.tw/wisecat/invest-compound-interest-rule-of-72.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://neowise.com.tw/wisecat/git-version-control-basics.html</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://neowise.com.tw/wisecat/windows-auto-backup-robocopy.html</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://neowise.com.tw/wisecat/invest-futures-spot-arbitrage.html</loc><lastmod>2026-11-07</lastmod></url>
   <url><loc>https://neowise.com.tw/wisecat/invest-etf-vs-mutual-fund.html</loc><lastmod>2026-10-28</lastmod></url>

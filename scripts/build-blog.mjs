@@ -21,6 +21,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 // sharp 為選用相依：沒安裝也能照常產生 HTML，只是不縮圖（維持原本零相依也能跑的精神）。
 let sharp = null;
@@ -43,6 +44,8 @@ const MAX_IMG_WIDTH = 1600;
 // 檔案超過此大小就重新壓縮品質（加速網頁載入的主因）
 const MAX_IMG_BYTES = 300 * 1024;   // 300 KB
 const JPEG_QUALITY = 80;            // jpg 壓縮品質（80 幾乎看不出差別，檔案大幅變小）
+// 沒縮尺寸時，至少要變小這個比例才覆寫；已壓過的圖再壓只差幾個位元組，不覆寫可避免每次建置都產生 Git 變更與重複失真
+const MIN_SAVING_RATIO = 0.05;
 const IMG_EXT = /\.(png|jpe?g|webp)$/i;
 
 // 對外公開頁面（給 sitemap 用）
@@ -105,8 +108,9 @@ async function optimizeImages() {
 
       const output = await pipeline.toBuffer();
 
-      // 只有在「確實變小」時才覆寫，避免壓縮後反而變大
-      if (output.length < input.length) {
+      // 只有在「確實變小」時才覆寫，避免壓縮後反而變大；沒縮尺寸時要省下至少 MIN_SAVING_RATIO
+      const limit = tooWide ? input.length : input.length * (1 - MIN_SAVING_RATIO);
+      if (output.length < limit) {
         writeFileSync(file, output);
         const rel = file.slice(SITE_ROOT.length + 1).replace(/\\/g, '/');
         const before = Math.round(input.length / 1024);
@@ -289,7 +293,13 @@ function markdownToHtml(md) {
 
     // 有序清單
     if (/^\d+\.\s+/.test(trimmed)) {
-      if (inList !== 'ol') { closeList(); html.push('<ol>'); inList = 'ol'; }
+      if (inList !== 'ol') {
+        closeList();
+        // 清單被圖片、程式碼或子清單斷開後重開時,沿用原稿的編號
+        const n = parseInt(trimmed, 10);
+        html.push(n > 1 ? `<ol start="${n}">` : '<ol>');
+        inList = 'ol';
+      }
       html.push(`<li>${inlineMarkdown(trimmed.replace(/^\d+\.\s+/, ''))}</li>`);
       i++; continue;
     }
@@ -595,14 +605,30 @@ ${footer('../')}
 /* ============================================================
  * 產生 sitemap
  * ========================================================== */
+// 靜態頁的 lastmod:有未提交變更 → 今天;否則用 Git 最後一次 commit 的日期;
+// 沒有 Git 或檔案未被追蹤時,退回檔案的修改日期。避免每次建置都把沒改的頁面標成今天。
+function staticPageLastmod(page, today) {
+  const rel = page === '' ? 'index.html' : page;
+  const file = join(SITE_ROOT, rel);
+  try {
+    const opts = { cwd: SITE_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
+    if (execFileSync('git', ['status', '--porcelain', '--', rel], opts).trim()) return today;
+    const date = execFileSync('git', ['log', '-1', '--format=%cs', '--', rel], opts).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  } catch { /* 沒有 Git:改用檔案日期 */ }
+  return existsSync(file) ? statSync(file).mtime.toISOString().slice(0, 10) : today;
+}
+
 function renderSitemap(articles) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [];
 
   for (const p of STATIC_PAGES) {
-    urls.push(`  <url><loc>${SITE_URL}/${p}</loc><lastmod>${today}</lastmod></url>`);
+    urls.push(`  <url><loc>${SITE_URL}/${p}</loc><lastmod>${staticPageLastmod(p, today)}</lastmod></url>`);
   }
-  urls.push(`  <url><loc>${SITE_URL}/blog/</loc><lastmod>${today}</lastmod></url>`);
+  // 文章列表頁只在文章增減時改變:用最新一篇文章的日期
+  const latest = articles.map(a => a.date).filter(Boolean).sort().pop() || today;
+  urls.push(`  <url><loc>${SITE_URL}/blog/</loc><lastmod>${latest}</lastmod></url>`);
   for (const a of articles) {
     urls.push(`  <url><loc>${SITE_URL}/blog/${a.slug}.html</loc><lastmod>${a.date || today}</lastmod></url>`);
   }
