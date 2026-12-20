@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ECQ2F0L341"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ECQ2F0L341');</script>
+    <title>別只看報酬率！看懂「最大回撤（MDD）」與跌深回本的數學 - 智慧喵</title>
+    <meta name="description" content="挑投資標的或策略時，只看年化報酬率往往會低估風險。這篇用白話帶你認識「最大回撤（MDD）」怎麼算、為什麼跌 50% 要漲 100% 才能回本，以及怎麼用最大回撤評估自己抱不抱得住。">
+    <meta name="keywords" content="最大回撤,MDD,風險管理,回本計算,投資心態,資產配置,波動風險,長期投資">
+    <meta property="og:title" content="別只看報酬率！看懂「最大回撤（MDD）」與跌深回本的數學">
+    <meta property="og:description" content="挑投資標的或策略時，只看年化報酬率往往會低估風險。這篇用白話帶你認識「最大回撤（MDD）」怎麼算、為什麼跌 50% 要漲 100% 才能回本，以及怎麼用最大回撤評估自己抱不抱得住。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://neowise.com.tw/wisecat/invest-max-drawdown-risk.html">
+    <meta property="og:image" content="https://neowise.com.tw/wisecat/assets/invest-max-drawdown-risk/cover.jpg">
+    <link rel="canonical" href="https://neowise.com.tw/wisecat/invest-max-drawdown-risk.html">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="style.css">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"別只看報酬率！看懂「最大回撤（MDD）」與跌深回本的數學","description":"挑投資標的或策略時，只看年化報酬率往往會低估風險。這篇用白話帶你認識「最大回撤（MDD）」怎麼算、為什麼跌 50% 要漲 100% 才能回本，以及怎麼用最大回撤評估自己抱不抱得住。","datePublished":"2026-12-20","dateModified":"2026-12-20","author":{"@type":"Person","name":"智慧喵"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://neowise.com.tw/wisecat/invest-max-drawdown-risk.html"},"image":"https://neowise.com.tw/wisecat/assets/invest-max-drawdown-risk/cover.jpg"}</script>
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <a href="index.html" class="logo"><span class="cat">🐾</span>智慧喵</a>
+        <button class="menu-toggle" aria-label="開啟選單">☰</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首頁</a></li>
+            <li><a href="invest.html">投資理財修煉</a></li>
+            <li class="has-dropdown">
+                <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">科技學院 <span class="caret">▾</span></a>
+                <ul class="dropdown-menu">
+                <li><a href="appdev.html">App 開發指南</a></li>
+                <li><a href="csharp.html">C# 教學</a></li>
+                <li><a href="python.html">Python 教學</a></li>
+                </ul>
+            </li>
+            <li><a href="tools.html">我的工具</a></li>
+            <li><a href="about.html" class="btn-nav">關於</a></li>
+        </ul>
+    </div>
+</nav>
+<article class="article">
+    <header class="article-header">
+        <div class="container article-container">
+            <span class="post-tag invest">投資理財</span>
+            <h1>別只看報酬率！看懂「最大回撤（MDD）」與跌深回本的數學</h1>
+            <p class="article-meta">智慧喵　•　2026-12-20</p>
+        </div>
+    </header>
+    <div class="container article-container"><img class="article-cover" src="assets/invest-max-drawdown-risk/cover.jpg" alt="桌上的投資筆記本畫著高低起伏的資產曲線，標示從波峰到波谷的最大回撤幅度" loading="lazy"></div>
+    <div class="container article-container">
+        <div class="article-body">
+<p>看回測數據或投資心得時，大家最常盯著看的數字通常是「年化報酬率」或「總報酬率」。看到某個策略寫著「長期年化 12%」，心裡就會忍不住開始算複利，想像幾年後資產翻倍的樣子。</p>
+<p>但很多人實際進場後才發現，<strong>真正讓人抱不住、甚至在低點認賠出場的，往往不是報酬率不夠高，而是中途跌下去的那一段你受不了</strong>。這篇要帶你認識投資裡評估風險最實用的指標——<strong>最大回撤（Maximum Drawdown，簡稱 MDD）</strong>，並用簡單的數學看懂為什麼「控制大跌」跟「追求報酬」一樣重要。</p>
+<blockquote>先講結論：<strong>最大回撤看的是「從最高點跌到最低點，最多曾虧掉多少％」。</strong> 因為虧損與回本的數學並不對稱，跌 50% 不是漲 50% 就能回來，而是要漲 100% 才能打平；進場前先看懂 MDD，才能確認自己遇到最壞情況時抱不抱得住。</blockquote>
+<h2>什麼是最大回撤（MDD）？</h2>
+<p><strong>最大回撤（Maximum Drawdown，MDD）</strong> 的定義很直白：<strong>在一段觀察期間內，資產淨值從「波段最高點」跌到「後續最低點」的最大跌幅百分比。</strong></p>
+<p>用一個<strong>假設</strong>的價格走勢來算一次就懂：</p>
+<p>假設某項資產在這段期間的淨值變化是 <strong>100 → 120 → 84 → 130</strong>：</p>
+<ul>
+<li>如果只看起點（100）和終點（130），這段期間總報酬是 <strong>+30%</strong>，看起來很漂亮。</li>
+<li>但途中它曾從最高點 <strong>120</strong> 一路跌到 <strong>84</strong>。</li>
+<li>從波峰到波谷的跌幅是 <code>(84 - 120) ÷ 120 = -36 ÷ 120 = -30%</code>。</li>
+</ul>
+<p>這個 <strong>-30%</strong>，就是這段期間的<strong>最大回撤（MDD）</strong>。</p>
+<p>為什麼這個數字比「起點到終點報酬」更貼近真實感受？因為投資人不會只買在最低點 100，只要你在高點 120 附近進場，或是一路抱著看資產從 120 萬縮水到 84 萬，你的體感就是實打實地虧了 30%。之前在 <a href="invest-pick-good-stocks-long-term.html" rel="noopener">長期投資怎麼挑好股票</a> 與 <a href="invest-long-term-strategy.html" rel="noopener">中長期投資月賺 6 萬可行嗎</a> 裡也有提到，同樣是長期賺錢的標的，最大回撤越深，中途恐慌賣出的機率就越高。</p>
+<h2>為什麼大跌特別傷？跌深回本的不對稱數學</h2>
+<p>很多人直覺會以為：「今年跌 20%，明年漲回來 20% 就打平了吧？」</p>
+<p>這是投資新手最容易算錯的地方。<strong>因為跌完之後，你的本金變小了，後面要靠更小的基數漲回原點，需要的漲幅一定比跌幅大。</strong></p>
+<figure><img src="assets/invest-max-drawdown-risk/drawdown-recovery.jpg" alt="虧損幅度與回本所需漲幅的不對稱對照圖：跌 20% 需漲 25%，跌 50% 需漲 100%" loading="lazy"></figure>
+<p>假設一開始本金是 <strong>100 萬</strong>（不計手續費與稅費），我們把不同跌幅對應的「回本所需漲幅」列出來：</p>
+<div class="table-wrap"><table><thead><tr><th>虧損幅度（MDD）</th><th>剩下資產（假設本金 100 萬）</th><th>回本需要再漲多少</th></tr></thead><tbody><tr><td>-10%</td><td>90 萬</td><td>約 +11.1%</td></tr><tr><td>-20%</td><td>80 萬</td><td>+25.0%</td></tr><tr><td>-30%</td><td>70 萬</td><td>約 +42.9%</td></tr><tr><td>-40%</td><td>60 萬</td><td>約 +66.7%</td></tr><tr><td>-50%</td><td>50 萬</td><td>+100.0%</td></tr><tr><td>-60%</td><td>40 萬</td><td>+150.0%</td></tr><tr><td>-80%</td><td>20 萬</td><td>+400.0%</td></tr></tbody></table></div>
+<p>仔細看這張表會發現一個殘酷的現象：</p>
+<ul>
+<li><strong>小跌還好追</strong>：跌 10% 只需要漲 11.1% 就回本，跌 20% 需要漲 25%，都還在合理範圍內。</li>
+<li><strong>過了 -40% 之後開始急遽惡化</strong>：跌 50% 要翻倍（+100%）才回本；如果重押單一高風險標的跌掉 80%，剩下的 20 萬要暴漲 4 倍（+400%）才能回到原點。</li>
+</ul>
+<p>這也是為什麼許多資深投資人常說「先求不重傷，再求賺得多」——只要避開 -50% 這種毀滅性的回撤，你就不用花好幾年的時間只為了回到起跑線。</p>
+<h2>平均報酬率一樣，為什麼最後賺的錢差這麼多？</h2>
+<p>除了心理壓力，大起大落的波動本身也會拖累長期複利，這在財務上常被稱為「波動拖累」。</p>
+<p>我們用三個<strong>教學用假設</strong>組合來算一次。假設本金都是 <strong>100 萬</strong>、投資 <strong>2 年</strong>，三個組合兩年的「算術平均年報酬率」剛好都是 <strong>+10%</strong>：</p>
+<div class="table-wrap"><table><thead><tr><th>投資組合</th><th>第 1 年報酬</th><th>第 2 年報酬</th><th>算術平均年報酬</th><th>2 年後實際資產</th><th>實際總報酬</th></tr></thead><tbody><tr><td>組合 A（穩健）</td><td>+10%</td><td>+10%</td><td>+10%</td><td>121 萬</td><td>+21%</td></tr><tr><td>組合 B（較大波動）</td><td>+50%</td><td>-30%</td><td>+10%</td><td>105 萬</td><td>+5%</td></tr><tr><td>組合 C（劇烈大起大落）</td><td>+60%</td><td>-40%</td><td>+10%</td><td>96 萬</td><td>-4%</td></tr></tbody></table></div>
+<p>算式很單純：</p>
+<ul>
+<li><strong>組合 A</strong>：<code>100 萬 × 1.10 × 1.10 = 121 萬</code></li>
+<li><strong>組合 B</strong>：<code>100 萬 × 1.50 × 0.70 = 105 萬</code></li>
+<li><strong>組合 C</strong>：<code>100 萬 × 1.60 × 0.60 = 96 萬</code></li>
+</ul>
+<p>明明「平均每年報酬率」都是 +10%，組合 C 卻反而倒賠 4 萬。<strong>因為大跌把本金基數砍掉一截，前面賺再多也容易一次吐回去。</strong> 穩定的複利靠的不是某一年暴賺，而是盡量減少深度的回撤。</p>
+<h2>看懂 MDD 的三個實務提醒</h2>
+<p>知道怎麼算之後，在看各種商品介紹、歷史績效或策略回測時，有三個容易忽略的細節要注意：</p>
+<ol>
+<li><strong>看 MDD 要先看「統計期間有多長」，如果只看最近一兩年的牛市數據，最大回撤會看起來非常小，容易讓人誤以為幾乎不會跌。</strong></li>
+<li><strong>要把百分比換算成「實際金額」來感受，才能確認這筆虧損會不會影響睡眠與生活品質。</strong></li>
+<li><strong>歷史最大回撤不代表未來最壞只有這樣，市場隨時可能出現比過去更極端的狀況。</strong></li>
+</ol>
+<h3>把百分比換成實際金額</h3>
+<p>同樣是 <code>-30%</code> 的最大回撤，在不同本金規模下，心理衝擊完全不同：</p>
+<ul>
+<li>本金 <strong>100 萬</strong> 時，<code>-30%</code> 是帳面少掉 <strong>30 萬</strong>（剩下 70 萬）。</li>
+<li>本金 <strong>500 萬</strong> 時，<code>-30%</code> 是帳面少掉 <strong>150 萬</strong>（剩下 350 萬）。</li>
+</ul>
+<p>很多人在資金只有幾十萬時覺得自己「很能承受風險」，等到資產累積到幾百萬，遇到同樣比例的回檔卻開始睡不著覺。定期把百分比乘上自己目前的總資產，是個很實際的壓力測試。</p>
+<h2>怎麼降低投資組合的最大回撤？</h2>
+<p>我們沒辦法預測市場明天會不會大跌，但可以透過事前的結構設計，讓整個投資組合在空頭來臨時少受傷一點：</p>
+<ol>
+<li><strong>做好資產配置，不要把所有資金都押在單一高波動資產上，可以用股債搭配來緩衝股市大跌時的衝擊。</strong></li>
+<li><strong>保留足夠的緊急預備金，確保市場大跌時不會因為生活急用錢而被迫在低點賣出。</strong></li>
+<li><strong>如果手上有一筆較大的閒錢且擔心剛進場就遇到回撤，可以考慮拆分成幾個月分批進場來分散單一時點的運氣風險。</strong></li>
+</ol>
+<h3>資產配置與分批進場的延伸做法</h3>
+<p>如果你想知道股債比例該怎麼抓，可以參考 <a href="invest-basics-asset-allocation.html" rel="noopener">資產配置與風險管理</a>；如果你手上有筆閒錢正在猶豫要一次買還是分批買，也可以看 <a href="invest-dca-vs-lump-sum.html" rel="noopener">定期定額 vs 單筆投入</a> 裡的四種走勢比較。核心觀念都一樣：<strong>用適合自己承受度的配置與節奏，換取「大跌時依然留在場內」的能力。</strong></p>
+<h2>小結</h2>
+<ul>
+<li><strong>最大回撤（MDD）</strong> 衡量的是從波段最高點跌到最低點的最大跌幅，能反映投資過程中最痛的那一段。</li>
+<li>虧損與回本並不對稱：<strong>跌 20% 要漲 25% 才回本，跌 50% 要漲 100% 才回本</strong>；避開毀滅性大跌比追求單年暴賺更重要。</li>
+<li>大起大落會產生「波動拖累」，即使算術平均報酬率相同，回撤越深的組合長期累積結果越差。</li>
+<li>評估風險時，記得把 MDD 百分比換算成實際虧損金額，並透過資產配置、預備金與合適的進場節奏來控制波動。🐾</li>
+</ul>
+<hr>
+<p><strong>延伸閱讀</strong></p>
+<ul>
+<li>📚 回到 <a href="invest.html" rel="noopener">投資理財修煉 全系列目錄</a></li>
+<li>⚖️ <a href="invest-basics-asset-allocation.html" rel="noopener">【投資理財修煉·入門篇】理財基本概念：資產配置與風險管理</a></li>
+<li>💰 <a href="invest-dca-vs-lump-sum.html" rel="noopener">定期定額 vs 單筆投入：手上有筆錢該一次買還是分批買？</a></li>
+<li>📈 <a href="invest-long-term-strategy.html" rel="noopener">中長期投資月賺 6 萬可行嗎？技術指標 vs 長抱的思考</a></li>
+<li>🎯 <a href="invest-pick-good-stocks-long-term.html" rel="noopener">長期投資怎麼挑好股票？從選股條件、ETF 到進場方法的完整思考</a></li>
+</ul>
+<blockquote>本文為個人學習記錄與知識整理，非投資建議。文中的金額、價格走勢與報酬率均為教學用假設數字，計算結果經四捨五入，且未計入手續費與稅費。本文未經逐項實測，實際投資請依自身財務狀況與官方文件為準 🐾</blockquote>
+        </div>
+        <div class="sub-cta">
+            <div class="sub-cta-text">
+                <strong>喜歡這篇的話，來 YouTube 找我 🐾</strong>
+                <span>訂閱智慧喵，收看理財、投資與工具的影片分享</span>
+            </div>
+            <a href="https://www.youtube.com/@智慧喵?sub_confirmation=1" class="btn-yt" rel="noopener">訂閱頻道</a>
+        </div>
+        <div class="article-back"><a href="index.html">← 回文章列表</a></div>
+    </div>
+</article>
+<footer class="footer">
+    <div class="container">
+        <div class="footer-inner">
+            <div class="footer-brand"><h4>🐾 智慧喵</h4><p>理財 · 旅遊 · 生活</p></div>
+            <div class="footer-links">
+                <a href="index.html">首頁</a>
+                <a href="invest.html">投資理財修煉</a>
+                <a href="appdev.html">App 開發指南</a>
+                <a href="csharp.html">C# 教學</a>
+                <a href="python.html">Python 教學</a>
+                <a href="tools.html">我的工具</a>
+                <a href="about.html">關於</a>
+                <a href="https://www.youtube.com/@智慧喵" rel="noopener">YouTube</a>
+            </div>
+        </div>
+        <p class="footer-copy">&copy; 2026 智慧喵. All rights reserved.</p>
+    </div>
+</footer>
+<script>
+document.querySelector('.menu-toggle').addEventListener('click',function(){document.querySelector('.nav-links').classList.toggle('active');});
+document.querySelectorAll('.has-dropdown > .dropdown-toggle').forEach(function(t){
+    t.addEventListener('click',function(e){ e.preventDefault(); t.parentElement.classList.toggle('open'); });
+});
+</script>
+<script>
+document.querySelectorAll('.code-copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var pre = btn.parentElement.querySelector('code');
+    if (!pre) return;
+    var text = pre.innerText;
+    navigator.clipboard.writeText(text).then(function () {
+      var old = btn.textContent;
+      btn.textContent = '已複製';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('copied'); }, 1500);
+    }).catch(function () {
+      btn.textContent = '複製失敗';
+      setTimeout(function () { btn.textContent = '複製'; }, 1500);
+    });
+  });
+});
+</script>
+</body>
+</html>
