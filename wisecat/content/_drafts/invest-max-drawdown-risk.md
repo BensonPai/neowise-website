@@ -10,7 +10,7 @@ series_order: "23"
 author: "智慧喵"
 category: "投資理財"
 status: "approved"
-youtube: ""
+youtube: "https://youtu.be/0YFNpmN2HVM"
 cover_alt: "桌上的投資筆記本畫著高低起伏的資產曲線，標示從波峰到波谷的最大回撤幅度"
 images:
   - file: "cover.jpg"
