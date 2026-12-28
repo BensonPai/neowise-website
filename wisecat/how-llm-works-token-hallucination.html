@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ECQ2F0L341"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ECQ2F0L341');</script>
+    <title>看懂 AI 為什麼會「一本正經胡說八道」：從 Token、Context Window 到幻覺的運作原理 - 智慧喵</title>
+    <meta name="description" content="用 AI 聊天機器人查資料，為什麼有時候會收到看起來超像真的、其實完全編造的答案？這篇用白話帶你認識大型語言模型（LLM）的核心原理：詞元（Token）怎麼切、為什麼是「機率接龍」而不是查資料庫、Context Window（上下文視窗）是什麼，以及實用的 4 個減少 AI 幻覺技巧。">
+    <meta name="keywords" content="大型語言模型,LLM,AI 幻覺,Token,Context Window,生成式 AI,AI 原理,提示詞技巧">
+    <meta property="og:title" content="看懂 AI 為什麼會「一本正經胡說八道」：從 Token、Context Window 到幻覺的運作原理">
+    <meta property="og:description" content="用 AI 聊天機器人查資料，為什麼有時候會收到看起來超像真的、其實完全編造的答案？這篇用白話帶你認識大型語言模型（LLM）的核心原理：詞元（Token）怎麼切、為什麼是「機率接龍」而不是查資料庫、Context Window（上下文視窗）是什麼，以及實用的 4 個減少 AI 幻覺技巧。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://neowise.com.tw/wisecat/how-llm-works-token-hallucination.html">
+    <meta property="og:image" content="https://neowise.com.tw/wisecat/assets/how-llm-works-token-hallucination/cover.jpg">
+    <link rel="canonical" href="https://neowise.com.tw/wisecat/how-llm-works-token-hallucination.html">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="style.css">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"看懂 AI 為什麼會「一本正經胡說八道」：從 Token、Context Window 到幻覺的運作原理","description":"用 AI 聊天機器人查資料，為什麼有時候會收到看起來超像真的、其實完全編造的答案？這篇用白話帶你認識大型語言模型（LLM）的核心原理：詞元（Token）怎麼切、為什麼是「機率接龍」而不是查資料庫、Context Window（上下文視窗）是什麼，以及實用的 4 個減少 AI 幻覺技巧。","datePublished":"2026-12-28","dateModified":"2026-12-28","author":{"@type":"Person","name":"智慧喵"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://neowise.com.tw/wisecat/how-llm-works-token-hallucination.html"},"image":"https://neowise.com.tw/wisecat/assets/how-llm-works-token-hallucination/cover.jpg"}</script>
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-container">
+        <a href="index.html" class="logo"><span class="cat">🐾</span>智慧喵</a>
+        <button class="menu-toggle" aria-label="開啟選單">☰</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首頁</a></li>
+            <li><a href="invest.html">投資理財修煉</a></li>
+            <li class="has-dropdown">
+                <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">科技學院 <span class="caret">▾</span></a>
+                <ul class="dropdown-menu">
+                <li><a href="appdev.html">App 開發指南</a></li>
+                <li><a href="csharp.html">C# 教學</a></li>
+                <li><a href="python.html">Python 教學</a></li>
+                </ul>
+            </li>
+            <li><a href="tools.html">我的工具</a></li>
+            <li><a href="about.html" class="btn-nav">關於</a></li>
+        </ul>
+    </div>
+</nav>
+<article class="article">
+    <header class="article-header">
+        <div class="container article-container">
+            <span class="post-tag tech">科技</span>
+            <h1>看懂 AI 為什麼會「一本正經胡說八道」：從 Token、Context Window 到幻覺的運作原理</h1>
+            <p class="article-meta">智慧喵　•　2026-12-28</p>
+        </div>
+    </header>
+    <div class="container article-container"><img class="article-cover" src="assets/how-llm-works-token-hallucination/cover.jpg" alt="書桌上的電腦螢幕顯示發光的文字方塊連結成知識網絡與思考氣泡，象徵大型語言模型透過 Token 接龍運作" loading="lazy"></div>
+    <div class="container article-container">
+        <div class="article-body">
+<p>你一定遇過這種情況：問 AI 一個問題，它回了一段條理分明、語氣超級篤定的答案，甚至還幫你列好 1、2、3 點與參考來源。你開心地拿去用，結果一查才發現——<strong>那本書根本不存在、那個法條是它自己編的，或是算數莫名其妙算錯了</strong>。</p>
+<p>大家常把這種現象叫做「一本正經胡說八道」，在技術上則稱為 <strong>AI 幻覺（Hallucination）</strong>。這篇不講艱深的數學公式，只用白話帶你認識<strong>大型語言模型（LLM，Large Language Model）</strong>到底怎麼運作，搞懂 <strong>Token（詞元）</strong>、<strong>機率接龍</strong> 與 <strong>Context Window（上下文視窗）</strong> 三個關鍵概念，最後整理 4 個日常用 AI 時最實用的防呆習慣。</p>
+<blockquote>先講結論：<strong>大型語言模型不是「會查資料庫的百科全書」，而是「讀過海量文字的超級接龍高手」。</strong> 它回答每個字時，計算的是「在這個語境下，下一個最像人話的字是什麼」，而不是「這句話在現實世界是不是真的」。搞懂這件事，你就能更精準地發揮它的強項，也知道什麼時候該自己把關。</blockquote>
+<h2>一、AI 不是在「查資料庫」，而是在「機率接龍」</h2>
+<p>很多人直覺以為，AI 腦袋裡裝了一座超大的維基百科，我們問問題時，它就去裡面翻出正確那一頁念給我們聽。但其實不是這樣。</p>
+<p>大型語言模型在訓練階段，讀過非常大量的網頁、書籍、程式碼與對話，從中學習<strong>「人類的語言長什麼樣子、字與字之間通常怎麼搭配」</strong>。當你輸入一段話按下送出後，它做的事情其實非常單純：<strong>一個字接一個字，猜下一個最可能出現的字（或詞元）。</strong></p>
+<p>舉個生活中的例子。如果我說：「今天天氣真……」，你腦袋裡可能會浮現「好」（72%）、「冷」（18%）、「棒」（10%），幾乎不會想到「冰箱」。AI 做的就是一模一樣的事，只是它把語境拉長到整個對話，並且根據訓練時學到的統計規律，算出每一個候選字詞的機率，再挑出其中一個接上去。</p>
+<p>接出第一個字後，它會把「原本的問題 + 剛接出來的第一個字」合在一起，再猜第二個字，就這樣一直重複，直到整段回答完成。</p>
+<div class="table-wrap"><table><thead><tr><th>比較項目</th><th>傳統搜尋引擎 / 資料庫</th><th>大型語言模型（LLM）</th></tr></thead><tbody><tr><td>運作方式</td><td>依關鍵字比對索引，找出原本存在的網頁或紀錄</td><td>根據上文機率分布，即時「生成」下一個詞彙</td></tr><tr><td>回答特徵</td><td>直接呈現原文出處與連結，有就有、沒有就沒有</td><td>擅長整理、改寫、歸納，語氣流暢自然</td></tr><tr><td>遇到不知道的事</td><td>顯示「找不到相關結果」或列出不相干網頁</td><td>仍會順著語氣與機率，把看起來合理的句子補完</td></tr><tr><td>適合用來做什麼</td><td>查確切事實、最新公告、原始出處</td><td>寫草稿、整理重點、翻譯、發想點子、寫程式輔助</td></tr></tbody></table></div>
+<p>因為它的強項是「把話接得順」，所以就算遇到完全不知道的冷門細節，它也不太會停下來，而是用統計上最像的字詞把空格補滿——這就是為什麼它錯的時候，語氣聽起來還是跟真的一樣自信。</p>
+<h2>二、什麼是 Token（詞元）？AI 眼中的文字長這樣</h2>
+<p>剛剛我們說 AI 是「一個字接一個字」往下接，但更精確一點來說，AI 處理的最小單位不是我們習慣的「一個中文字」或「一個英文單字」，而是 <strong>Token（詞元）</strong>。</p>
+<figure><img src="assets/how-llm-works-token-hallucination/token-next-prediction.jpg" alt="大型語言模型把句子切成 Token 後，依序預測下一個最可能出現的詞彙示意圖" loading="lazy"></figure>
+<p>你可以把 Token 想像成 AI 眼中的「文字積木」。在把你的問題送進模型之前，系統會先用一個叫做 Tokenizer（分詞器）的程式，把句子切成一塊一塊的積木：</p>
+<ul>
+<li><strong>英文</strong>：常見的短字可能整個字就是 1 個 Token（例如 <code>cat</code>、<code>book</code>），但比較長或比較冷門的字，可能會被拆成字根與字尾兩三塊（例如 <code>unbelievable</code> 可能拆成 <code>un</code>、<code>believ</code>、<code>able</code>）。</li>
+<li><strong>中文</strong>：不同模型的切分方式不太一樣，常見詞彙有時會合在一起算 1 個 Token，生僻字或單字有時則可能被拆成 1 到 2 個以上的 Token（這裡僅為概念舉例，實際切分數量依各模型分詞器而定）。</li>
+<li><strong>標點符號與空白</strong>：逗號、句號、換行符號也都會佔用 Token。</li>
+</ul>
+<h3>為什麼一般使用者也要認識 Token？</h3>
+<p>就算你不是工程師，理解 Token 也能解釋三個日常用 AI 時常遇到的現象：</p>
+<ol>
+<li><strong>計費與字數限制都是算 Token</strong>：許多 AI 服務的用量上限或 API 計費，不是看「幾個字」，而是看你輸入加上模型輸出的總 Token 數。</li>
+<li><strong>為什麼 AI 有時候數不清「這個字出現幾次」</strong>：因為在模型眼裡，單字已經被壓縮成一塊塊積木，它看到的是積木編號，而不是我們肉眼看到的單一字母拆解。</li>
+<li><strong>為什麼純靠語言模型算複雜數學容易出錯</strong>：因為它本質上是在「猜最像答案的數字接龍」，而不是打開內建計算機去按算式；現在許多 AI 會外掛程式執行環境或計算工具，就是為了補上這個弱點。</li>
+</ol>
+<h2>三、Context Window（上下文視窗）：為什麼聊太久 AI 會「失憶」？</h2>
+<p>你是不是也有過這種經驗：開了一個新對話，一開始 AI 非常聽話，完全照你設定的格式與語氣回答；結果聊了三、四十輪，貼了幾份長文件之後，它突然忘記你最前面交代的規則？</p>
+<p>這不是它故意偷懶，而是撞到了 <strong>Context Window（上下文視窗）</strong> 的上限。</p>
+<figure><img src="assets/how-llm-works-token-hallucination/context-window-limit.jpg" alt="Context Window 就像一張容量有限的桌面，對話太長時最前面的紙條會被擠出桌面而遺忘" loading="lazy"></figure>
+<p>你可以把 Context Window 想像成 <strong>AI 面前那張「工作桌面」的大小</strong>。AI 在回答你的這一個瞬間，所有能看到的資訊都必須攤在這張桌面上，包括：</p>
+<ul>
+<li>系統預設的行為指令（例如角色設定、安全規範）</li>
+<li>你在這個對話裡從頭到尾問過的所有問題</li>
+<li>你上傳的檔案、貼上的參考資料</li>
+<li>AI 自己先前回答過的所有內容</li>
+<li>它正準備要寫出來的最新這一段回覆</li>
+</ul>
+<p>這張桌子的容量是用 Token 來計算的。不同的模型桌面大小不一樣，有的只能放幾千個 Token，有的可以放到數十萬甚至更多，但<strong>桌面永遠是有限的</strong>。一旦對話越來越長、桌面快放不下了，最早期放在桌子左邊的舊對話，就會被擠出桌面（或是被系統壓縮摘要），AI 自然就「想不起來」你半小時前交代過什麼。</p>
+<p>而且就算還沒超出上限，當桌面上堆滿幾十頁雜亂的試誤對話時，模型也容易被中間的錯誤嘗試干擾，回答品質反而會比剛開新對話時更差。</p>
+<h2>四、為什麼會發生「AI 幻覺（Hallucination）」？</h2>
+<p>把前面的概念串起來，你就能看懂「AI 幻覺」並不是程式壞掉，而是機率生成機制的副產品。主要原因通常有三個：</p>
+<ol>
+<li><strong>訓練目標是「自然流暢」，不是「事實查核」</strong>：模型在學習時，獎勵的是把句子接得通順、符合人類期待，而不是對每一句話做真偽驗證。</li>
+<li><strong>知識有截止時間，也沒有即時真相表</strong>：模型記在參數裡的知識只停留在訓練資料收齊的那一刻；當你問它之後才發生的變動、冷門規定或特定細節時，它沒辦法自己上網（除非工具本身有開啟聯網搜尋），卻還是會依機率把句子接完。</li>
+<li><strong>提問本身帶有錯誤假設</strong>：如果你問「請幫我整理某個根本不存在的制度的 3 個優點」，模型為了配合你的指令，很容易順著你的假設往下編造出看似合理的 3 點。</li>
+</ol>
+<p>為了減少這個問題，現在很多 AI 應用會採用 <strong>聯網搜尋</strong> 或 <strong>RAG（檢索增強生成，Retrieval-Augmented Generation）</strong> 的做法：先用搜尋引擎或資料庫把真正的文件撈出來，直接放進 AI 的桌面（Context Window）裡，再請它「只能根據桌面上的資料」來回答。這樣做可以把 AI 從「憑印象硬猜」，拉回它最擅長的「閱讀理解與整理」。</p>
+<h2>五、日常用 AI 的 4 個防呆習慣，大幅減少被誤導</h2>
+<p>搞懂原理之後，不用因為怕幻覺就完全不用 AI。只要在提問與檢查時多做幾個小動作，正確率就會高非常多：</p>
+<h3>1. 先給參考資料，再請 AI 整理或改寫</h3>
+<p>與其憑空問「請告訴我某某規定是什麼」，不如把官方說明、會議紀錄或文章段落直接貼進對話框，再請 AI 幫你摘要、條列重點或翻譯。資料已經放在它的桌面上，它就不需要自己猜。</p>
+<h3>2. 明確允許 AI 說「我不知道」</h3>
+<p>在提示詞加上一句：「如果你不確定，或提供的資料裡沒有提到，請直接說不知道，不要自行推測補充。」這能降低模型硬湊答案的傾向（雖然不能保證百分之百杜絕，但實務上很有幫助）。</p>
+<h3>3. 換新話題就開新對話，別把所有事塞在同一個視窗</h3>
+<p>聊完寫程式想改聊旅遊行程，或是前面已經來回修改了很多錯誤方向時，直接開一個全新的對話視窗。把工作桌面清空，AI 的專注度通常會立刻恢復。</p>
+<h3>4. 關鍵事實、數字與法規，一定要回到一手來源核對</h3>
+<p>舉凡醫療健康、法律條文、稅務與金融費率、軟體指令與價格等「錯了會有實際損失」的資訊，AI 的回答只能當作線索或草稿，最後一定要親自打開官方網站、原始文件或實際測試確認。</p>
+<h2>小結</h2>
+<ul>
+<li><strong>大型語言模型是機率接龍，不是查資料庫</strong>：它算的是「下一個最像人話的詞」，因此語氣總是很有自信，即使內容是編的。</li>
+<li><strong>Token 是 AI 處理文字的最小積木</strong>：計費、長度限制與部分細節失誤（如算字數或純文字心算）都跟它有關。</li>
+<li><strong>Context Window 是容量有限的工作桌面</strong>：對話太長會把早期的指令擠出去，適時開新對話能維持回答品質。</li>
+<li><strong>減少幻覺的關鍵是「把資料放上桌面」與「人工核對」</strong>：提供明確文本、允許說不知道，並對關鍵事實做二次查證。</li>
+</ul>
+<p>把 AI 當成反應很快、很會寫草稿的助理，而不是不會出錯的權威專家，你就能用得更安心也更有效率 🐾</p>
+<hr>
+<p><strong>延伸閱讀</strong></p>
+<ul>
+<li>🤖 <a href="invest-ai-tools.html" rel="noopener">【投資理財修煉·高手篇】AI 投資工具應用：用工具提升分析效率</a>（看看怎麼把 AI 與自動化工具定位成輔助整理的助理）</li>
+<li>🔐 <a href="password-manager-2fa-basics.html" rel="noopener">別再所有網站都用同一組密碼：密碼管理員與雙重驗證（2FA）新手入門</a></li>
+<li>🌿 <a href="git-version-control-basics.html" rel="noopener">Git 版本控制新手入門：為什麼不要只用「最終版_v2」存檔？</a></li>
+<li>🧰 <a href="tools.html" rel="noopener">智慧喵做的工具</a></li>
+</ul>
+<blockquote>本文為通用觀念整理，未針對特定模型版本逐項實測；各家 AI 服務的 Token 切分方式、視窗上限與聯網機制會隨版本更新調整，請以官方文件為準。</blockquote>
+        </div>
+        <div class="sub-cta">
+            <div class="sub-cta-text">
+                <strong>喜歡這篇的話，來 YouTube 找我 🐾</strong>
+                <span>訂閱智慧喵，收看理財、投資與工具的影片分享</span>
+            </div>
+            <a href="https://www.youtube.com/@智慧喵?sub_confirmation=1" class="btn-yt" rel="noopener">訂閱頻道</a>
+        </div>
+        <div class="article-back"><a href="index.html">← 回文章列表</a></div>
+    </div>
+</article>
+<footer class="footer">
+    <div class="container">
+        <div class="footer-inner">
+            <div class="footer-brand"><h4>🐾 智慧喵</h4><p>理財 · 旅遊 · 生活</p></div>
+            <div class="footer-links">
+                <a href="index.html">首頁</a>
+                <a href="invest.html">投資理財修煉</a>
+                <a href="appdev.html">App 開發指南</a>
+                <a href="csharp.html">C# 教學</a>
+                <a href="python.html">Python 教學</a>
+                <a href="tools.html">我的工具</a>
+                <a href="about.html">關於</a>
+                <a href="https://www.youtube.com/@智慧喵" rel="noopener">YouTube</a>
+            </div>
+        </div>
+        <p class="footer-copy">&copy; 2026 智慧喵. All rights reserved.</p>
+    </div>
+</footer>
+<script>
+document.querySelector('.menu-toggle').addEventListener('click',function(){document.querySelector('.nav-links').classList.toggle('active');});
+document.querySelectorAll('.has-dropdown > .dropdown-toggle').forEach(function(t){
+    t.addEventListener('click',function(e){ e.preventDefault(); t.parentElement.classList.toggle('open'); });
+});
+</script>
+<script>
+document.querySelectorAll('.code-copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var pre = btn.parentElement.querySelector('code');
+    if (!pre) return;
+    var text = pre.innerText;
+    navigator.clipboard.writeText(text).then(function () {
+      var old = btn.textContent;
+      btn.textContent = '已複製';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('copied'); }, 1500);
+    }).catch(function () {
+      btn.textContent = '複製失敗';
+      setTimeout(function () { btn.textContent = '複製'; }, 1500);
+    });
+  });
+});
+</script>
+</body>
+</html>
