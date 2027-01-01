@@ -34,6 +34,8 @@ const OK_STATUS = (s) => s >= 200 && s < 400;   // 2xx/3xx 都算正常（含轉
 const KNOWN_BLOCKED_HOSTS = [
   'joymall.co',         // Hahow 轉址服務，完全不回應非瀏覽器請求
   'www.books.com.tw',   // 博客來，對非瀏覽器回 403
+  'momoshop.com.tw',    // momo（含 s.momoshop.com.tw 聯盟短連結），對非瀏覽器回 403;被列入的站台完全不會發出請求，所以也不會被算成聯盟點擊
+  'shopee.tw',          // 蝦皮（含 s.shopee.tw 聯盟短連結），同上
 ];
 
 /* ---------- 收集所有 .md ---------- */
